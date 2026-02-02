@@ -1,0 +1,70 @@
+/* [project]/app/globals.css [app-client] (css) */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.ant-layout-sider .ant-menu-item {
+  border-radius: 8px;
+  margin: 4px 12px;
+}
+
+.ant-layout-sider .ant-menu-item-selected {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+}
+
+.ant-table-wrapper .ant-table-pagination {
+  margin: 16px 0;
+}
+
+.ant-card {
+  transition: box-shadow .3s;
+}
+
+.ant-card:hover {
+  box-shadow: 0 4px 16px #0000001f;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+.status-pending {
+  color: #fa8c16;
+}
+
+.status-paid {
+  color: #52c41a;
+}
+
+.status-overdue {
+  color: #f5222d;
+}
+
+.status-cancelled {
+  color: #8c8c8c;
+}
+
+/*# sourceMappingURL=app_globals_css_bad6b30c._.single.css.map*/
