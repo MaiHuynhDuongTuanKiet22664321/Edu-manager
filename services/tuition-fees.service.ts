@@ -1,4 +1,5 @@
 import apiClient from '@/lib/api/client';
+import { message } from 'antd';
 import { TuitionFee, GenerateMonthlyFeesDto, PaginatedResponse } from '@/types';
 
 export interface TuitionFeeQuery {
@@ -31,7 +32,7 @@ export const tuitionFeesService = {
     return response.data;
   },
 
-  async generateMonthlyFees(data: GenerateMonthlyFeesDto): Promise<TuitionFee[]> {
+  async generateMonthlyFees(data: GenerateMonthlyFeesDto): Promise<{ created: number; skipped: number; fees: TuitionFee[] }> {
     const response = await apiClient.post('/tuition-fees/generate', data);
     return response.data;
   },
@@ -61,8 +62,29 @@ export const tuitionFeesService = {
     return `${baseUrl}/pdf/class/${classId}/${month}/${year}`;
   },
 
+  async downloadInvoicePdf(id: string): Promise<void> {
+    try {
+      message.loading({ content: 'Đang tải PDF...', key: 'invoice_pdf' });
+      const response = await apiClient.get(`/pdf/invoice/${id}`, { responseType: 'blob' });
+      
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `invoice_${id}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      
+      message.success({ content: 'Tải PDF thành công', key: 'invoice_pdf' });
+    } catch (error) {
+      console.error('Download invoice error:', error);
+      message.error({ content: 'Lỗi tải PDF', key: 'invoice_pdf' });
+    }
+  },
+
   getInvoicePdfUrl(id: string): string {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
-    return `${baseUrl}/pdf/invoice/${id}`;
+    return `${baseUrl}/pdf/invoice/${id}/public`;
   },
 };

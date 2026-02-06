@@ -55,6 +55,7 @@ export class PdfController {
   }
 
   @Get('invoice/:id')
+  @UseGuards(JwtAuthGuard)
   async generateInvoicePdf(@Param('id') id: string, @Res() res: Response) {
     const fee = await this.tuitionFeesService.findOne(id);
 
@@ -92,10 +93,15 @@ export class PdfController {
 
     res.set({
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Content-Disposition': `inline; filename="${filename}"`,
       'Content-Length': pdfBuffer.length,
     });
 
     return res.send(pdfBuffer);
+  }
+
+  @Get('invoice/:id/public')
+  async generateInvoicePdfPublic(@Param('id') id: string, @Res() res: Response) {
+    return this.generateInvoicePdf(id, res);
   }
 }

@@ -8,10 +8,13 @@ import { Model, Types } from 'mongoose';
 import { Class, ClassDocument } from './schemas/class.schema';
 import { CreateClassDto, UpdateClassDto } from './dto';
 
+import { Student, StudentDocument } from '../students/schemas/student.schema';
+
 @Injectable()
 export class ClassesService {
   constructor(
     @InjectModel(Class.name) private classModel: Model<ClassDocument>,
+    @InjectModel(Student.name) private studentModel: Model<StudentDocument>,
   ) {}
 
   async create(createClassDto: CreateClassDto): Promise<Class> {
@@ -127,6 +130,12 @@ export class ClassesService {
   }
 
   async remove(id: string): Promise<void> {
+    // Check if there are any students in this class
+    const studentCount = await this.studentModel.countDocuments({ classId: new Types.ObjectId(id) });
+    if (studentCount > 0) {
+      throw new ConflictException('Không thể xóa lớp học đã có học sinh. Vui lòng xóa học sinh trước.');
+    }
+
     const result = await this.classModel.findByIdAndDelete(id).exec();
     if (!result) {
       throw new NotFoundException(`Class with ID ${id} not found`);

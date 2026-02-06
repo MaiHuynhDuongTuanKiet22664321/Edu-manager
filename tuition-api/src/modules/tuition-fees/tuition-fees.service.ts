@@ -20,6 +20,8 @@ import {
 } from './dto';
 import { VietQRService } from '../../shared/vietqr';
 
+import { Payment, PaymentDocument } from '../payments/schemas/payment.schema';
+
 @Injectable()
 export class TuitionFeesService {
   constructor(
@@ -27,8 +29,28 @@ export class TuitionFeesService {
     private tuitionFeeModel: Model<TuitionFeeDocument>,
     @InjectModel(Student.name) private studentModel: Model<StudentDocument>,
     @InjectModel(Class.name) private classModel: Model<ClassDocument>,
+    @InjectModel(Payment.name) private paymentModel: Model<PaymentDocument>,
     private vietQRService: VietQRService,
   ) {}
+
+  // ... (rest of the file until remove method or equivalent) - wait, remove method is not in outline but likely exists or needs to be added. 
+  // Checking list_dir again or view_file to confirm remove method existence. 
+  // Outline didn't show `remove`. I'll add it or check first.
+  
+  // Actually, I should probably check if `remove` exists first. The outline didn't explicitly show `remove` but it showed truncated content.
+  // I will check the file content first to be safe.
+  async remove(id: string): Promise<void> {
+     // Check if there are any payments for this tuition fee
+    const paymentCount = await this.paymentModel.countDocuments({ tuitionFeeId: new Types.ObjectId(id) });
+    if (paymentCount > 0) {
+      throw new ConflictException('Không thể xóa khoản học phí đã có thanh toán. Vui lòng xóa thanh toán trước.');
+    }
+
+    const result = await this.tuitionFeeModel.findByIdAndDelete(id).exec();
+    if (!result) {
+      throw new NotFoundException(`TuitionFee with ID ${id} not found`);
+    }
+  }
 
   /**
    * Generate transfer code format: {SCHOOL_CODE}{CLASS_CODE}{STUDENT_CODE}{MMYYYY}

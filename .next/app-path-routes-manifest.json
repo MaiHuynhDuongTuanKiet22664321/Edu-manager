@@ -1,0 +1,14 @@
+{
+  "/(auth)/login/page": "/login",
+  "/(dashboard)/classes/page": "/classes",
+  "/(dashboard)/dashboard/page": "/dashboard",
+  "/(dashboard)/page": "/",
+  "/(dashboard)/payments/page": "/payments",
+  "/(dashboard)/schools/page": "/schools",
+  "/(dashboard)/students/page": "/students",
+  "/(dashboard)/tuition-fees/page": "/tuition-fees",
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/favicon.ico/route": "/favicon.ico",
+  "/page": "/"
+}

@@ -143,7 +143,7 @@ export default function ClassesPage() {
       title: 'Trường',
       dataIndex: 'schoolId',
       key: 'schoolId',
-      render: (school) => typeof school === 'object' ? school.name : '',
+      render: (school) => (school && typeof school === 'object' ? school.name : ''),
     },
     {
       title: 'Học phí/tháng',
@@ -294,7 +294,7 @@ export default function ClassesPage() {
                 min={0}
                 step={50000}
                 formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                parser={(value) => Number(value?.replace(/,/g, '') || 0)}
+                parser={(value) => Number(value?.replace(/,/g, '') || 0) as any}
                 placeholder="500,000"
               />
             </Form.Item>

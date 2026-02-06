@@ -1,6 +1,7 @@
 {
   "/(auth)/login/page": "app/(auth)/login/page.js",
   "/(dashboard)/classes/page": "app/(dashboard)/classes/page.js",
+  "/(dashboard)/dashboard/page": "app/(dashboard)/dashboard/page.js",
   "/(dashboard)/page": "app/(dashboard)/page.js",
   "/(dashboard)/payments/page": "app/(dashboard)/payments/page.js",
   "/(dashboard)/schools/page": "app/(dashboard)/schools/page.js",

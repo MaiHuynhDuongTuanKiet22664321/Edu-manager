@@ -10,7 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { StudentsService } from './students.service';
-import { CreateStudentDto, UpdateStudentDto } from './dto';
+import { CreateStudentDto, UpdateStudentDto, AutoCreateStudentDto } from './dto';
 import { JwtAuthGuard } from '../../common/guards';
 
 @Controller('students')
@@ -50,6 +50,17 @@ export class StudentsController {
   @Get('count/:classId')
   countByClass(@Param('classId') classId: string) {
     return this.studentsService.countByClass(classId);
+  }
+
+  @Post('generate-code/:classId')
+  async generateStudentCode(@Param('classId') classId: string) {
+    const studentCode = await this.studentsService.generateStudentCode(classId);
+    return { studentCode };
+  }
+
+  @Post('auto-create')
+  createWithAutoCode(@Body() createStudentDto: AutoCreateStudentDto) {
+    return this.studentsService.createWithAutoCode(createStudentDto);
   }
 
   @Get(':id')

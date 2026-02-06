@@ -2,16 +2,21 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  Inject,
+  forwardRef,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Student, StudentDocument } from './schemas/student.schema';
-import { CreateStudentDto, UpdateStudentDto } from './dto';
+import { CreateStudentDto, UpdateStudentDto, AutoCreateStudentDto } from './dto';
+
+import { TuitionFee, TuitionFeeDocument } from '../tuition-fees/schemas/tuition-fee.schema';
 
 @Injectable()
 export class StudentsService {
   constructor(
     @InjectModel(Student.name) private studentModel: Model<StudentDocument>,
+    @InjectModel(TuitionFee.name) private tuitionFeeModel: Model<TuitionFeeDocument>,
   ) {}
 
   async create(createStudentDto: CreateStudentDto): Promise<Student> {
@@ -194,6 +199,12 @@ export class StudentsService {
   }
 
   async remove(id: string): Promise<void> {
+    // Check if there are any tuition fees for this student
+    const feeCount = await this.tuitionFeeModel.countDocuments({ studentId: new Types.ObjectId(id) });
+    if (feeCount > 0) {
+      throw new ConflictException('Không thể xóa học sinh đã có thông tin học phí. Vui lòng xóa học phí trước.');
+    }
+
     const result = await this.studentModel.findByIdAndDelete(id).exec();
     if (!result) {
       throw new NotFoundException(`Student with ID ${id} not found`);
@@ -211,5 +222,72 @@ export class StudentsService {
     return this.studentModel
       .countDocuments({ classId: new Types.ObjectId(classId), isActive: true })
       .exec();
+  }
+
+  /**
+   * Generate unique student code for a class
+   * Format: {CLASS_CODE}{STT} (e.g., 10A1001, 10A1002)
+   */
+  async generateStudentCode(classId: string): Promise<string> {
+    // Get class information using raw MongoDB query
+    const db = this.studentModel.db;
+    const classCollection = db.collection('classes');
+    
+    const classInfo = await classCollection.findOne({
+      _id: new Types.ObjectId(classId)
+    });
+    
+    if (!classInfo) {
+      throw new NotFoundException('Class not found');
+    }
+
+    const classCode = classInfo.code || 'UNK';
+    
+    // Find the highest existing student code for this class
+    const students = await this.studentModel
+      .find({ classId: new Types.ObjectId(classId) })
+      .sort({ studentCode: -1 })
+      .limit(1)
+      .exec();
+    
+    let nextNumber = 1;
+    
+    if (students.length > 0) {
+      const lastStudentCode = students[0].studentCode;
+      // Extract the numeric part from the last student code
+      const numericPart = lastStudentCode.replace(/[^0-9]/g, '');
+      const lastNumber = parseInt(numericPart.slice(-3)) || 0;
+      nextNumber = lastNumber + 1;
+    }
+    
+    // Generate new student code with 3-digit padding
+    const newStudentCode = `${classCode}${String(nextNumber).padStart(3, '0')}`;
+    
+    // Double-check if the generated code already exists
+    const existingStudent = await this.studentModel
+      .findOne({ studentCode: newStudentCode })
+      .exec();
+    
+    if (existingStudent) {
+      // If somehow the code still exists, increment and try again
+      return this.generateStudentCode(classId);
+    }
+    
+    return newStudentCode;
+  }
+
+  /**
+   * Create student with auto-generated student code
+   */
+  async createWithAutoCode(createStudentDto: AutoCreateStudentDto): Promise<Student> {
+    const studentCode = await this.generateStudentCode(createStudentDto.classId);
+    
+    const student = new this.studentModel({
+      ...createStudentDto,
+      studentCode: studentCode.toUpperCase(),
+      classId: new Types.ObjectId(createStudentDto.classId),
+    });
+    
+    return student.save();
   }
 }

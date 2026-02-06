@@ -15,12 +15,14 @@ import {
   Popconfirm,
   Tag,
   Typography,
+  Checkbox,
 } from 'antd';
 import {
   PlusOutlined,
   EditOutlined,
   DeleteOutlined,
   SearchOutlined,
+  ReloadOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import dayjs from 'dayjs';
@@ -46,6 +48,7 @@ export default function StudentsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [modalClasses, setModalClasses] = useState<ClassData[]>([]);
   const [form] = Form.useForm();
+  const [autoGenerateCode, setAutoGenerateCode] = useState(false);
 
   const fetchStudents = async (page = 1, limit = 10, searchText = '', classId?: string, schoolId?: string) => {
     setLoading(true);
@@ -117,6 +120,7 @@ export default function StudentsPage() {
     setEditingStudent(null);
     form.resetFields();
     setModalClasses([]); // Reset modal classes, will be loaded when user selects a school
+    setAutoGenerateCode(false); // Reset auto generate option
     setModalVisible(true);
   };
 
@@ -162,8 +166,15 @@ export default function StudentsPage() {
         await studentsService.update(editingStudent._id, updateData);
         message.success('Đã cập nhật học sinh');
       } else {
-        await studentsService.create(data);
-        message.success('Đã thêm học sinh mới');
+        if (autoGenerateCode) {
+          // Use auto-create endpoint that generates student code automatically
+          const { studentCode, ...createData } = data;
+          await studentsService.createWithAutoCode(createData);
+          message.success('Đã thêm học sinh mới với mã tự động');
+        } else {
+          await studentsService.create(data);
+          message.success('Đã thêm học sinh mới');
+        }
       }
       setModalVisible(false);
       fetchStudents(pagination.current, pagination.pageSize, search, classFilter, schoolFilter);
@@ -176,11 +187,32 @@ export default function StudentsPage() {
 
   const handleModalSchoolChange = async (schoolId: string) => {
     form.setFieldValue('classId', undefined);
+    form.setFieldValue('studentCode', ''); // Reset student code when school changes
     if (schoolId) {
       const classesList = await classesService.getBySchool(schoolId);
       setModalClasses(classesList);
     } else {
       setModalClasses([]);
+    }
+  };
+
+  const handleModalClassChange = async (classId: string) => {
+    if (autoGenerateCode && classId) {
+      try {
+        const studentCode = await studentsService.generateStudentCode(classId);
+        form.setFieldValue('studentCode', studentCode);
+      } catch (error) {
+        message.error('Không thể tạo mã học sinh tự động');
+      }
+    }
+  };
+
+  const handleAutoGenerateToggle = (checked: boolean) => {
+    setAutoGenerateCode(checked);
+    if (checked && form.getFieldValue('classId')) {
+      handleModalClassChange(form.getFieldValue('classId'));
+    } else if (!checked) {
+      form.setFieldValue('studentCode', '');
     }
   };
 
@@ -346,6 +378,7 @@ export default function StudentsPage() {
                 placeholder={modalClasses.length === 0 ? "Chọn trường trước" : "Chọn lớp"} 
                 disabled={!!editingStudent || modalClasses.length === 0}
                 notFoundContent="Vui lòng chọn trường trước"
+                onChange={handleModalClassChange}
               >
                 {modalClasses.map((cls) => (
                   <Option key={cls._id} value={cls._id}>{cls.name}</Option>
@@ -358,10 +391,32 @@ export default function StudentsPage() {
             <Form.Item
               name="studentCode"
               label="Mã học sinh"
-              rules={[{ required: true, message: 'Nhập mã HS' }]}
+              rules={[{ required: !autoGenerateCode, message: 'Nhập mã HS' }]}
               style={{ flex: 1 }}
             >
-              <Input placeholder="VD: HS001" disabled={!!editingStudent} />
+              <Input 
+                placeholder="VD: HS001" 
+                disabled={!!editingStudent || autoGenerateCode}
+                addonAfter={
+                  !editingStudent && (
+                    <Button 
+                      type="text" 
+                      size="small" 
+                      icon={<ReloadOutlined />}
+                      onClick={() => {
+                        const classId = form.getFieldValue('classId');
+                        if (classId) {
+                          handleModalClassChange(classId);
+                        } else {
+                          message.warning('Vui lòng chọn lớp trước');
+                        }
+                      }}
+                      disabled={autoGenerateCode}
+                      title="Tạo mã tự động"
+                    />
+                  )
+                }
+              />
             </Form.Item>
             <Form.Item
               name="name"
@@ -372,6 +427,17 @@ export default function StudentsPage() {
               <Input placeholder="Nguyễn Văn A" />
             </Form.Item>
           </Space>
+
+          {!editingStudent && (
+            <Form.Item>
+              <Checkbox
+                checked={autoGenerateCode}
+                onChange={(e) => handleAutoGenerateToggle(e.target.checked)}
+              >
+                Tự động tạo mã học sinh (không trùng lặp)
+              </Checkbox>
+            </Form.Item>
+          )}
 
           <Space style={{ width: '100%' }} size={16}>
             <Form.Item name="phone" label="SĐT học sinh" style={{ flex: 1 }}>

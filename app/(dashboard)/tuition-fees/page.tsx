@@ -163,7 +163,7 @@ export default function TuitionFeesPage() {
         dueDate: values.dueDate?.toISOString(),
       };
       const result = await tuitionFeesService.generateMonthlyFees(data);
-      message.success(`Đã tạo ${result.length} phiếu học phí`);
+      message.success(`Đã tạo ${result.created} phiếu học phí${result.skipped > 0 ? `, bỏ qua ${result.skipped} phiếu đã tồn tại` : ''}`);
       setModalVisible(false);
       fetchFees();
       fetchStats();
@@ -278,7 +278,11 @@ export default function TuitionFeesPage() {
           <Button
             size="small"
             icon={<QrcodeOutlined />}
-            onClick={() => window.open(tuitionFeesService.getInvoicePdfUrl(record._id), '_blank')}
+            onClick={() => {
+              console.log('Downloading invoice for:', record._id);
+              tuitionFeesService.downloadInvoicePdf(record._id);
+            }}
+            title="Tải phiếu thu PDF"
           />
         </Space>
       ),
@@ -304,22 +308,22 @@ export default function TuitionFeesPage() {
 
       <Row gutter={16} style={{ marginBottom: 16 }}>
         <Col xs={12} sm={6}>
-          <Card bordered={false} size="small">
+          <Card bordered={false}>
             <Statistic title="Tổng phiếu" value={stats.total || 0} />
           </Card>
         </Col>
         <Col xs={12} sm={6}>
-          <Card bordered={false} size="small">
+          <Card bordered={false}>
             <Statistic title="Chờ thu" value={stats.pending || 0} valueStyle={{ color: '#fa8c16' }} />
           </Card>
         </Col>
         <Col xs={12} sm={6}>
-          <Card bordered={false} size="small">
+          <Card bordered={false}>
             <Statistic title="Đã thu" value={stats.paid || 0} valueStyle={{ color: '#52c41a' }} />
           </Card>
         </Col>
         <Col xs={12} sm={6}>
-          <Card bordered={false} size="small">
+          <Card bordered={false}>
             <Statistic
               title="Tổng tiền thu"
               value={stats.totalAmount || 0}

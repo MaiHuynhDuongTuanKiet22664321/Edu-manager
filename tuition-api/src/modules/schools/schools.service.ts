@@ -4,14 +4,17 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { School, SchoolDocument } from './schemas/school.schema';
 import { CreateSchoolDto, UpdateSchoolDto } from './dto';
+
+import { Class, ClassDocument } from '../classes/schemas/class.schema';
 
 @Injectable()
 export class SchoolsService {
   constructor(
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
+    @InjectModel(Class.name) private classModel: Model<ClassDocument>,
   ) {}
 
   async create(createSchoolDto: CreateSchoolDto): Promise<School> {
@@ -118,6 +121,12 @@ export class SchoolsService {
   }
 
   async remove(id: string): Promise<void> {
+    // Check if there are any classes in this school
+    const classCount = await this.classModel.countDocuments({ schoolId: new Types.ObjectId(id) });
+    if (classCount > 0) {
+      throw new ConflictException('Không thể xóa trường học đã có lớp học. Vui lòng xóa lớp học trước.');
+    }
+
     const result = await this.schoolModel.findByIdAndDelete(id).exec();
     if (!result) {
       throw new NotFoundException(`School with ID ${id} not found`);

@@ -47,4 +47,14 @@ export const studentsService = {
   async delete(id: string): Promise<void> {
     await apiClient.delete(`/students/${id}`);
   },
+
+  async generateStudentCode(classId: string): Promise<string> {
+    const response = await apiClient.post(`/students/generate-code/${classId}`);
+    return response.data.studentCode;
+  },
+
+  async createWithAutoCode(data: Omit<CreateStudentDto, 'studentCode'>): Promise<Student> {
+    const response = await apiClient.post('/students/auto-create', data);
+    return response.data;
+  },
 };

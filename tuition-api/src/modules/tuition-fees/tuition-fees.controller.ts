@@ -1,4 +1,4 @@
-import {
+import { 
   Controller,
   Get,
   Post,
@@ -7,6 +7,8 @@ import {
   Param,
   Query,
   UseGuards,
+  Res,
+  BadRequestException
 } from '@nestjs/common';
 import { TuitionFeesService } from './tuition-fees.service';
 import {
@@ -71,6 +73,26 @@ export class TuitionFeesController {
     return this.tuitionFeesService.getStatsByClass(classId, month, year);
   }
 
+  @Get('statistics')
+  getStatistics(
+    @Query('classId') classId?: string,
+    @Query('month') month?: number,
+    @Query('year') year?: number,
+  ) {
+    if (!classId || !month || !year) {
+      return {
+        total: 0,
+        pending: 0,
+        paid: 0,
+        overdue: 0,
+        cancelled: 0,
+        totalAmount: 0,
+        paidAmount: 0,
+      };
+    }
+    return this.tuitionFeesService.getStatsByClass(classId, month, year);
+  }
+
   @Get('qr/:id')
   getQRCode(@Param('id') id: string) {
     return this.tuitionFeesService.getQRCode(id);
@@ -83,6 +105,10 @@ export class TuitionFeesController {
 
   @Get(':id')
   findOne(@Param('id') id: string) {
+    // Validate ObjectId format (24 hex characters)
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      throw new BadRequestException('Invalid ID format');
+    }
     return this.tuitionFeesService.findOne(id);
   }
 
